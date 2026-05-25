@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Финансы</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Главный экран -->
+    <div id="screen-home" class="screen active">
+      <header class="header">
+        <h1 class="logo">Финансы</h1>
+        <div class="header-date" id="current-date"></div>
+      </header>
+
+      <div class="balance-card">
+        <div class="balance-label">Общий баланс</div>
+        <div class="balance-amount" id="total-balance">—</div>
+        <div class="balance-accounts" id="accounts-summary"></div>
+      </div>
+
+      <div class="month-summary">
+        <div class="summary-item income">
+          <div class="summary-icon">↓</div>
+          <div class="summary-info">
+            <div class="summary-label">Доходы</div>
+            <div class="summary-amount" id="month-income">0 ₽</div>
+          </div>
+        </div>
+        <div class="summary-item expense">
+          <div class="summary-icon">↑</div>
+          <div class="summary-info">
+            <div class="summary-label">Расходы</div>
+            <div class="summary-amount" id="month-expense">0 ₽</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-header">
+          <h2>Последние операции</h2>
+          <button class="link-btn" onclick="showScreen('transactions')">Все →</button>
+        </div>
+        <div id="recent-transactions" class="transactions-list">
+          <div class="empty-state">Загрузите выписку или добавьте операцию</div>
+        </div>
+      </div>
+
+      <button class="fab" onclick="showScreen('add')">+</button>
+    </div>
+
+    <!-- Экран транзакций -->
+    <div id="screen-transactions" class="screen">
+      <header class="header">
+        <button class="back-btn" onclick="showScreen('home')">←</button>
+        <h1>Транзакции</h1>
+      </header>
+
+      <div class="filters">
+        <select id="filter-account" onchange="filterTransactions()">
+          <option value="">Все счета</option>
+        </select>
+        <select id="filter-type" onchange="filterTransactions()">
+          <option value="">Все типы</option>
+          <option value="income">Доходы</option>
+          <option value="expense">Расходы</option>
+        </select>
+        <select id="filter-category" onchange="filterTransactions()">
+          <option value="">Все статьи</option>
+        </select>
+      </div>
+
+      <div id="all-transactions" class="transactions-list">
+        <div class="empty-state">Нет транзакций</div>
+      </div>
+    </div>
+
+    <!-- Экран загрузки выписки -->
+    <div id="screen-upload" class="screen">
+      <header class="header">
+        <button class="back-btn" onclick="showScreen('home')">←</button>
+        <h1>Загрузка выписки</h1>
+      </header>
+
+      <div class="upload-area">
+        <div class="upload-bank-select">
+          <label>Банк:</label>
+          <select id="upload-bank">
+            <option value="sber">Сбер</option>
+            <option value="tbank">Т-банк</option>
+            <option value="alfa">Альфа</option>
+          </select>
+        </div>
+
+        <div class="upload-dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
+          <div class="upload-icon">📄</div>
+          <div class="upload-text">Нажмите или перетащите .xlsx файл</div>
+          <input type="file" id="file-input" accept=".xlsx,.xls" hidden onchange="handleFileUpload(event)">
+        </div>
+
+        <div id="upload-status" class="upload-status" style="display:none"></div>
+
+        <div id="upload-preview" style="display:none">
+          <div class="section-header">
+            <h2>Распознанные операции</h2>
+            <span id="parsed-count" class="badge"></span>
+          </div>
+
+          <button class="btn btn-secondary" id="btn-categorize" onclick="categorizeTransactions()">
+            🤖 Автокатегоризация
+          </button>
+
+          <div id="parsed-transactions" class="transactions-list"></div>
+
+          <button class="btn btn-primary" id="btn-save" onclick="saveTransactions()">
+            Сохранить
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Экран ручного ввода -->
+    <div id="screen-add" class="screen">
+      <header class="header">
+        <button class="back-btn" onclick="showScreen('home')">←</button>
+        <h1>Новая операция</h1>
+      </header>
+
+      <div class="form">
+        <div class="form-group">
+          <label>Тип</label>
+          <div class="toggle-group">
+            <button class="toggle-btn active" data-type="expense" onclick="setTransactionType('expense', this)">Расход</button>
+            <button class="toggle-btn" data-type="income" onclick="setTransactionType('income', this)">Доход</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Сумма</label>
+          <input type="number" id="add-amount" placeholder="0" inputmode="decimal">
+        </div>
+
+        <div class="form-group">
+          <label>Статья</label>
+          <select id="add-category"></select>
+        </div>
+
+        <div class="form-group">
+          <label>Счёт</label>
+          <select id="add-account"></select>
+        </div>
+
+        <div class="form-group">
+          <label>Дата</label>
+          <input type="date" id="add-date">
+        </div>
+
+        <div class="form-group">
+          <label>Описание</label>
+          <input type="text" id="add-description" placeholder="Комментарий (необязательно)">
+        </div>
+
+        <button class="btn btn-primary" onclick="addManualTransaction()">Сохранить</button>
+      </div>
+    </div>
+
+    <!-- Экран отчётов -->
+    <div id="screen-reports" class="screen">
+      <header class="header">
+        <button class="back-btn" onclick="showScreen('home')">←</button>
+        <h1>Отчёты</h1>
+      </header>
+
+      <div class="period-selector">
+        <button class="period-btn active" onclick="setPeriod('week', this)">Неделя</button>
+        <button class="period-btn" onclick="setPeriod('month', this)">Месяц</button>
+        <button class="period-btn" onclick="setPeriod('quarter', this)">Квартал</button>
+        <button class="period-btn" onclick="setPeriod('year', this)">Год</button>
+      </div>
+
+      <div class="chart-container">
+        <canvas id="expense-chart"></canvas>
+      </div>
+
+      <div id="category-bars" class="category-bars"></div>
+    </div>
+
+    <!-- Экран статей -->
+    <div id="screen-categories" class="screen">
+      <header class="header">
+        <button class="back-btn" onclick="showScreen('home')">←</button>
+        <h1>Статьи</h1>
+      </header>
+
+      <div class="toggle-group" style="margin: 16px;">
+        <button class="toggle-btn active" onclick="showCategoryType('expense', this)">Расходы</button>
+        <button class="toggle-btn" onclick="showCategoryType('income', this)">Доходы</button>
+      </div>
+
+      <div id="categories-list" class="categories-list"></div>
+
+      <div class="form inline-form">
+        <input type="text" id="new-category-name" placeholder="Название статьи">
+        <button class="btn btn-primary btn-small" onclick="addCategory()">+</button>
+      </div>
+    </div>
+
+    <!-- Нижняя навигация -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" onclick="showScreen('home')" data-screen="home">
+        <span class="nav-icon">🏠</span>
+        <span class="nav-label">Главная</span>
+      </button>
+      <button class="nav-item" onclick="showScreen('transactions')" data-screen="transactions">
+        <span class="nav-icon">📋</span>
+        <span class="nav-label">Операции</span>
+      </button>
+      <button class="nav-item" onclick="showScreen('upload')" data-screen="upload">
+        <span class="nav-icon">📤</span>
+        <span class="nav-label">Загрузка</span>
+      </button>
+      <button class="nav-item" onclick="showScreen('reports')" data-screen="reports">
+        <span class="nav-icon">📊</span>
+        <span class="nav-label">Отчёты</span>
+      </button>
+      <button class="nav-item" onclick="showScreen('categories')" data-screen="categories">
+        <span class="nav-icon">🏷️</span>
+        <span class="nav-label">Статьи</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
